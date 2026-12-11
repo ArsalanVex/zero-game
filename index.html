@@ -116,7 +116,7 @@ alert(
 function getTelegramUser(){
   const user=tg?.initDataUnsafe?.user;
 
-  if(!user)return {id:null,name:'کاربر تلگرام'};
+  if(!user)return {name:'کاربر تلگرام'};
 
   const fullName=[
     user.first_name,
