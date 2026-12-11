@@ -105,7 +105,13 @@ const fa=n=>String(n).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]).replace('.'
 const tg=window.Telegram?.WebApp;
 tg?.ready();
 tg?.expand();
+const user = window.Telegram?.WebApp?.initDataUnsafe?.user;
 
+alert(
+  user
+    ? `نام: ${user.first_name}\nشناسه: ${user.id}`
+    : 'اطلاعات کاربر تلگرام دریافت نشد!'
+);
 // دریافت هویت واقعی بازیکن از تلگرام
 function getTelegramUser(){
   const user=tg?.initDataUnsafe?.user;
