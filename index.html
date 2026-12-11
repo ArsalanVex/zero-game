@@ -105,6 +105,32 @@ const fa=n=>String(n).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]).replace('.'
 const tg=window.Telegram?.WebApp;
 tg?.ready();
 tg?.expand();
+  const SUPABASE_URL = "https://ioavuhpxaujqoxlrimei.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlvYXZ1aHB4YXVqcW94bHJpbWVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5ODU4NjcsImV4cCI6MjExMjU2MTg2N30.x_MRbo-NA_ru4yBU-PQ7p8ZLRYmfjYv-hj6hOsoyyt4";
+
+const API_URL = SUPABASE_URL + "/functions/v1/save-score";
+
+async function serverRequest(data) {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_ANON_KEY
+    },
+    body: JSON.stringify({
+      ...data,
+      initData: tg?.initData || ""
+    })
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || "Server error");
+  }
+
+  return result;
+}
 const user = window.Telegram?.WebApp?.initDataUnsafe?.user;
 
 alert(
