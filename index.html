@@ -80,7 +80,7 @@ body{margin:0;background:radial-gradient(ellipse at 50% 20%,#19102c 0,#090914 45
 <section id="leaderboard" class="content hidden">
 <div class="eyebrow">GLOBAL RANK // LOCAL PREVIEW</div>
 <h2 class="hero" style="font-size:38px">LEADERBOARD</h2>
-<p class="desc">رکوردهای ذخیره‌شده روی همین دستگاه نمایش داده می‌شوند.</p>
+<p class="desc">بهترین رکورد بازیکنان ذخیره‌شده روی این دستگاه</p>
 <div id="leaderList" style="width:100%;text-align:right"></div>
 <button class="btn secondary" id="leaderBack" style="margin-top:18px">بازگشت</button>
 </section>
@@ -106,17 +106,20 @@ const tg=window.Telegram?.WebApp;
 tg?.ready();
 tg?.expand();
 
+// دریافت هویت واقعی بازیکن از تلگرام
 function getTelegramUser(){
   const user=tg?.initDataUnsafe?.user;
-  if(!user)return {id:null,name:'بازیکن'};
 
-  const name=user.username
-    ? '@'+user.username
-    : [user.first_name,user.last_name].filter(Boolean).join(' ').trim();
+  if(!user)return {id:null,name:'کاربر تلگرام'};
+
+  const fullName=[
+    user.first_name,
+    user.last_name
+  ].filter(Boolean).join(' ').trim();
 
   return {
-    id:user.id||null,
-    name:name||'بازیکن'
+    id:String(user.id),
+    name:fullName || 'کاربر تلگرام'
   };
 }
 
@@ -131,7 +134,9 @@ $('homeBest').textContent=fa(best);
 
 const show=id=>['home','game','result','leaderboard'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
 
-function stageDuration(){return Math.max(0.35,3-(stage-1)*0.06)}
+function stageDuration(){
+  return Math.max(0.35,3-(stage-1)*0.06);
+}
 
 function start(){
   clearTimeout(cueTimer);
@@ -263,7 +268,9 @@ $('arena').addEventListener('pointerup',e=>{
   else wrong(dir?'جهت اشتباه بود!':'حرکت کافی نبود!');
 });
 
-$('arena').addEventListener('pointercancel',()=>{pointerStart=null});
+$('arena').addEventListener('pointercancel',()=>{
+  pointerStart=null;
+});
 
 function renderLeaderboard(){
   const list=$('leaderList');
@@ -280,7 +287,7 @@ function renderLeaderboard(){
     row.style.cssText='padding:11px 12px;margin:7px 0;background:#151322;border:1px solid #2c2540;border-radius:12px';
 
     const name=document.createElement('span');
-    name.textContent=(i+1)+'. '+(item.name||'بازیکن');
+    name.textContent=(i+1)+'. '+(item.name||'کاربر تلگرام');
 
     const points=document.createElement('b');
     points.style.color='var(--cyan)';
@@ -289,6 +296,39 @@ function renderLeaderboard(){
     row.append(name,points);
     list.appendChild(row);
   });
+}
+
+// ثبت یا به‌روزرسانی رکورد بازیکن
+function savePlayerRecord(){
+  if(score<=0)return;
+
+  const player=getTelegramUser();
+
+  // بدون شناسه تلگرام، رکورد جدید با هویت جعلی نساز
+  if(!player.id){
+    $('resultText').textContent='اطلاعات حساب تلگرام دریافت نشد؛ رکورد ذخیره نشد.';
+    return;
+  }
+
+  const existing=leaderboard.find(item=>String(item.id)===player.id);
+
+  if(existing){
+    existing.name=player.name;
+    existing.score=Math.max(Number(existing.score)||0,score);
+    existing.date=Date.now();
+  }else{
+    leaderboard.push({
+      id:player.id,
+      name:player.name,
+      score:score,
+      date:Date.now()
+    });
+  }
+
+  leaderboard.sort((a,b)=>b.score-a.score);
+  leaderboard=leaderboard.slice(0,10);
+
+  localStorage.setItem('zero_leaderboard',JSON.stringify(leaderboard));
 }
 
 function end(message){
@@ -303,24 +343,19 @@ function end(message){
     localStorage.setItem('zero_best',best);
   }
 
-  if(score>0){
-    leaderboard.push({
-      id:telegramUser.id,
-      name:telegramUser.name,
-      score,
-      date:Date.now()
-    });
-
-    leaderboard.sort((a,b)=>b.score-a.score);
-    leaderboard=leaderboard.slice(0,10);
-
-    localStorage.setItem('zero_leaderboard',JSON.stringify(leaderboard));
-  }
+  savePlayerRecord();
 
   $('finalScore').textContent=fa(score);
   $('resultBest').textContent=fa(best);
   $('homeBest').textContent=fa(best);
-  $('resultText').textContent=message+' رکوردت ذخیره شد.';
+
+  if(score>0 && telegramUser.id){
+    $('resultText').textContent=message+' بهترین رکوردت ذخیره شد.';
+  }else if(!telegramUser.id){
+    $('resultText').textContent='حساب تلگرام شناسایی نشد؛ رکورد ذخیره نشد.';
+  }else{
+    $('resultText').textContent=message;
+  }
 
   show('result');
 }
