@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#070710">
 <title>ZERO — Reflex Protocol</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
 <style>
 :root{--bg:#070710;--panel:#10101d;--line:#28243d;--purple:#a855f7;--cyan:#32e6ff;--muted:#9290a8}
 *{box-sizing:border-box}
@@ -49,10 +50,15 @@ body{margin:0;background:radial-gradient(ellipse at 50% 20%,#19102c 0,#090914 45
 @media(max-height:700px){.app{min-height:calc(100svh - 16px);padding:16px}.content{padding:14px 0}.arena{width:min(68vw,260px)}.cue{font-size:76px}}
 </style>
 </head>
+
 <body>
 <main class="app">
+
 <header class="top">
-<div><div class="brand">ZERO</div><div class="sub">REFLEX PROTOCOL</div></div>
+<div>
+<div class="brand">ZERO</div>
+<div class="sub">REFLEX PROTOCOL</div>
+</div>
 <div class="pill">BETA // 01</div>
 </header>
 
@@ -61,8 +67,8 @@ body{margin:0;background:radial-gradient(ellipse at 50% 20%,#19102c 0,#090914 45
 <h1 class="hero">ZERO</h1>
 <p class="desc">تمرکز کن. نشانه را تشخیص بده. سریع واکنش نشان بده.<br>هر اشتباه، پایان این دور است.</p>
 <button class="btn" id="start">شروع بازی</button>
-<button class="btn secondary" id="leaderBtn" style="margin-top:10px">لیدربورد</button>
-<div class="best">بهترین رکورد <b id="homeBest">۰</b></div>
+<button class="btn secondary" id="leaderBtn" style="margin-top:10px">لیدربورد جهانی</button>
+<div class="best">بهترین رکورد این نشست <b id="homeBest">۰</b></div>
 </section>
 
 <section id="game" class="content hidden">
@@ -72,17 +78,20 @@ body{margin:0;background:radial-gradient(ellipse at 50% 20%,#19102c 0,#090914 45
 <div class="stat"><small>مرحله</small><strong id="level">۱</strong></div>
 </div>
 <div class="progress"><div class="bar" id="bar"></div></div>
-<div class="arena" id="arena"><div class="cue circle" id="cue">●</div></div>
+<div class="arena" id="arena">
+<div class="cue circle" id="cue">●</div>
+</div>
 <div class="instruction" id="instruction">دایره آبی را لمس کن</div>
 <div class="hint">دایره آبی = لمس کن · فلش‌ها = در همان جهت بکش</div>
 </section>
 
 <section id="leaderboard" class="content hidden">
-<div class="eyebrow">GLOBAL RANK // LOCAL PREVIEW</div>
+<div class="eyebrow">GLOBAL RANK // ONLINE</div>
 <h2 class="hero" style="font-size:38px">LEADERBOARD</h2>
-<p class="desc">بهترین رکورد بازیکنان ذخیره‌شده روی این دستگاه</p>
+<p class="desc">۱۰ بازیکن برتر ZERO در سراسر جهان</p>
 <div id="leaderList" style="width:100%;text-align:right"></div>
-<button class="btn secondary" id="leaderBack" style="margin-top:18px">بازگشت</button>
+<button class="btn secondary" id="refreshLeader" style="margin-top:10px">بروزرسانی</button>
+<button class="btn secondary" id="leaderBack" style="margin-top:10px">بازگشت</button>
 </section>
 
 <section id="result" class="content hidden">
@@ -95,22 +104,37 @@ body{margin:0;background:radial-gradient(ellipse at 50% 20%,#19102c 0,#090914 45
 <div class="best">بهترین رکورد <b id="resultBest">۰</b></div>
 </section>
 
-<footer class="footer"><span>ZERO SYSTEMS</span><span>DESIGNED FOR FOCUS</span></footer>
+<footer class="footer">
+<span>ZERO SYSTEMS</span>
+<span>DESIGNED FOR FOCUS</span>
+</footer>
+
 </main>
 
 <script>
-const $=id=>document.getElementById(id);
-const fa=n=>String(n).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]).replace('.', '٫');
+const $ = id => document.getElementById(id);
 
-const tg=window.Telegram?.WebApp;
+const fa = n => String(n)
+.replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])
+.replace('.', '٫');
+
+// TELEGRAM
+const tg = window.Telegram?.WebApp;
 tg?.ready();
 tg?.expand();
-  const SUPABASE_URL = "https://ioavuhpxaujqoxlrimei.supabase.co";
+
+// SUPABASE
+const SUPABASE_URL = "https://ioavuhpxaujqoxlrimei.supabase.co";
+
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlvYXZ1aHB4YXVqcW94bHJpbWVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5ODU4NjcsImV4cCI6MjExMjU2MTg2N30.x_MRbo-NA_ru4yBU-PQ7p8ZLRYmfjYv-hj6hOsoyyt4";
 
 const API_URL = SUPABASE_URL + "/functions/v1/save-score";
 
 async function serverRequest(data) {
+  if (!tg?.initData) {
+    throw new Error("بازی را از داخل ربات تلگرام باز کن.");
+  }
+
   const response = await fetch(API_URL, {
     method: "POST",
     headers: {
@@ -119,299 +143,418 @@ async function serverRequest(data) {
     },
     body: JSON.stringify({
       ...data,
-      initData: tg?.initData || ""
+      initData: tg.initData
     })
   });
 
   const result = await response.json();
 
   if (!response.ok) {
-    throw new Error(result.error || "Server error");
+    throw new Error(result.error || "خطا در ارتباط با سرور");
   }
 
   return result;
 }
-const user = window.Telegram?.WebApp?.initDataUnsafe?.user;
 
-alert(
-  user
-    ? `نام: ${user.first_name}\nشناسه: ${user.id}`
-    : 'اطلاعات کاربر تلگرام دریافت نشد!'
-);
-// دریافت هویت واقعی بازیکن از تلگرام
-function getTelegramUser(){
-  const user=tg?.initDataUnsafe?.user;
+// USER
+const user = tg?.initDataUnsafe?.user;
 
-  if(!user)return {name:'کاربر تلگرام'};
+function getTelegramUser() {
+  if (!user) {
+    return { id:null, name:"کاربر تلگرام" };
+  }
 
-  const fullName=[
+  const name = [
     user.first_name,
     user.last_name
-  ].filter(Boolean).join(' ').trim();
+  ].filter(Boolean).join(" ").trim();
 
   return {
     id:String(user.id),
-    name:fullName || 'کاربر تلگرام'
+    name:name || "کاربر تلگرام"
   };
 }
 
-const telegramUser=getTelegramUser();
+const telegramUser = getTelegramUser();
 
-let score=0,stage=0,active=false,cueTimer=null,current=null,startedAt=0,expectedDir=null,deadline=0,raf=null,lastCue=null,pointerStart=null;
+// GAME STATE
+let score = 0;
+let stage = 0;
+let active = false;
+let cueTimer = null;
+let current = null;
+let startedAt = 0;
+let expectedDir = null;
+let deadline = 0;
+let raf = null;
+let lastCue = null;
+let pointerStart = null;
 
-let best=Number(localStorage.getItem('zero_best')||0);
-let leaderboard=JSON.parse(localStorage.getItem('zero_leaderboard')||'[]');
+// فقط بهترین رکورد این نشست؛ اطلاعات قدیمی محلی استفاده نمی‌شود
+let best = 0;
 
-$('homeBest').textContent=fa(best);
+$("homeBest").textContent = fa(best);
 
-const show=id=>['home','game','result','leaderboard'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
+const show = id => {
+  ["home","game","result","leaderboard"].forEach(x => {
+    $(x).classList.toggle("hidden",x !== id);
+  });
+};
 
-function stageDuration(){
+// GAME
+function stageDuration() {
   return Math.max(0.35,3-(stage-1)*0.06);
 }
 
-function start(){
+function start() {
   clearTimeout(cueTimer);
   cancelAnimationFrame(raf);
-  score=0;
-  stage=0;
-  lastCue=null;
-  pointerStart=null;
-  active=true;
-  $('score').textContent='۰';
-  $('time').textContent='۳٫۰';
-  $('level').textContent='۱';
-  $('bar').style.width='100%';
-  show('game');
+
+  score = 0;
+  stage = 0;
+  lastCue = null;
+  pointerStart = null;
+  active = true;
+
+  $("score").textContent = "۰";
+  $("time").textContent = "۳٫۰";
+  $("level").textContent = "۱";
+  $("bar").style.width = "100%";
+
+  show("game");
   nextCue();
 }
 
-function updateCountdown(){
-  if(!active)return;
-  const left=Math.max(0,deadline-performance.now());
-  $('time').textContent=fa((left/1000).toFixed(1));
-  $('bar').style.width=(left/(stageDuration()*1000)*100)+'%';
-  if(left>0)raf=requestAnimationFrame(updateCountdown);
+function updateCountdown() {
+  if (!active) return;
+
+  const left = Math.max(0,deadline-performance.now());
+
+  $("time").textContent = fa((left/1000).toFixed(1));
+  $("bar").style.width =
+    (left/(stageDuration()*1000)*100)+"%";
+
+  if (left > 0) {
+    raf = requestAnimationFrame(updateCountdown);
+  }
 }
 
-function nextCue(){
-  if(!active)return;
+function nextCue() {
+  if (!active) return;
+
   clearTimeout(cueTimer);
   cancelAnimationFrame(raf);
+
   stage++;
-  $('level').textContent=fa(stage);
+  $("level").textContent = fa(stage);
 
-  let choices=['circle','left','right','up','down'];
-  if(lastCue)choices=choices.filter(x=>x!==lastCue);
+  let choices = ["circle","left","right","up","down"];
 
-  let type=choices[Math.floor(Math.random()*choices.length)];
-  lastCue=type;
-  current=type;
-  expectedDir=null;
-
-  let cue=$('cue');
-  cue.className='cue';
-
-  if(type==='circle'){
-    cue.textContent='●';
-    cue.classList.add('circle');
-    $('instruction').textContent='دایره آبی را لمس کن';
-  }else{
-    const arrows={left:'←',right:'→',up:'↑',down:'↓'};
-    cue.textContent=arrows[type];
-    cue.classList.add('arrow');
-    expectedDir=type;
-    $('instruction').textContent=({left:'به چپ بکش',right:'به راست بکش',up:'به بالا بکش',down:'به پایین بکش'})[type];
+  if (lastCue) {
+    choices = choices.filter(x => x !== lastCue);
   }
 
-  startedAt=performance.now();
-  const duration=stageDuration();
-  deadline=startedAt+duration*1000;
+  const type = choices[Math.floor(Math.random()*choices.length)];
 
-  $('bar').style.transition='none';
-  $('bar').style.width='100%';
+  lastCue = type;
+  current = type;
+  expectedDir = null;
 
-  requestAnimationFrame(()=>{
-    $('bar').style.transition='width '+duration+'s linear';
-    $('bar').style.width='0%';
+  const cue = $("cue");
+  cue.className = "cue";
+
+  if (type === "circle") {
+    cue.textContent = "●";
+    cue.classList.add("circle");
+    $("instruction").textContent = "دایره آبی را لمس کن";
+  } else {
+    const arrows = {
+      left:"←",
+      right:"→",
+      up:"↑",
+      down:"↓"
+    };
+
+    cue.textContent = arrows[type];
+    cue.classList.add("arrow");
+    expectedDir = type;
+
+    $("instruction").textContent = ({
+      left:"به چپ بکش",
+      right:"به راست بکش",
+      up:"به بالا بکش",
+      down:"به پایین بکش"
+    })[type];
+  }
+
+  startedAt = performance.now();
+
+  const duration = stageDuration();
+  deadline = startedAt + duration*1000;
+
+  $("bar").style.transition = "none";
+  $("bar").style.width = "100%";
+
+  requestAnimationFrame(() => {
+    $("bar").style.transition = "width "+duration+"s linear";
+    $("bar").style.width = "0%";
   });
 
   updateCountdown();
 
-  cueTimer=setTimeout(()=>{
-    if(!active)return;
-    wrong('مهلت واکنش تمام شد!');
+  cueTimer = setTimeout(() => {
+    if (!active) return;
+    wrong("مهلت واکنش تمام شد!");
   },duration*1000);
 }
 
-function correct(){
-  if(!active)return;
+function correct() {
+  if (!active) return;
+
   clearTimeout(cueTimer);
   cancelAnimationFrame(raf);
-  score+=1;
-  $('score').textContent=fa(score);
-  $('arena').classList.remove('flash');
-  $('arena').classList.add('good');
-  setTimeout(()=>$('arena').classList.remove('good'),150);
+
+  score++;
+
+  $("score").textContent = fa(score);
+  $("arena").classList.remove("flash");
+  $("arena").classList.add("good");
+
+  setTimeout(() => {
+    $("arena").classList.remove("good");
+  },150);
+
   nextCue();
 }
 
-function wrong(message='خطا!'){
-  if(!active)return;
+function wrong(message = "خطا!") {
+  if (!active) return;
+
   clearTimeout(cueTimer);
   cancelAnimationFrame(raf);
-  $('arena').classList.add('flash');
+
+  $("arena").classList.add("flash");
+
   end(message);
 }
 
-$('arena').addEventListener('pointerdown',e=>{
-  if(!active)return;
+// TOUCH CONTROLS
+$("arena").addEventListener("pointerdown",e => {
+  if (!active) return;
+
   e.preventDefault();
 
-  if(current==='circle'){
+  if (current === "circle") {
     correct();
     return;
   }
 
-  pointerStart={id:e.pointerId,x:e.clientX,y:e.clientY};
+  pointerStart = {
+    id:e.pointerId,
+    x:e.clientX,
+    y:e.clientY
+  };
 
-  try{$('arena').setPointerCapture(e.pointerId)}catch(_){}
+  try {
+    $("arena").setPointerCapture(e.pointerId);
+  } catch (_) {}
 });
 
-$('arena').addEventListener('pointerup',e=>{
-  if(!active||!expectedDir||!pointerStart||pointerStart.id!==e.pointerId)return;
+$("arena").addEventListener("pointerup",e => {
+  if (
+    !active ||
+    !expectedDir ||
+    !pointerStart ||
+    pointerStart.id !== e.pointerId
+  ) return;
 
   e.preventDefault();
 
-  const dx=e.clientX-pointerStart.x;
-  const dy=e.clientY-pointerStart.y;
+  const dx = e.clientX-pointerStart.x;
+  const dy = e.clientY-pointerStart.y;
 
-  pointerStart=null;
+  pointerStart = null;
 
-  const threshold=30;
-  let dir=null;
+  const threshold = 30;
+  let dir = null;
 
-  if(Math.max(Math.abs(dx),Math.abs(dy))>=threshold){
-    if(Math.abs(dx)>Math.abs(dy))dir=dx<0?'left':'right';
-    else dir=dy<0?'up':'down';
+  if (Math.max(Math.abs(dx),Math.abs(dy)) >= threshold) {
+    if (Math.abs(dx) > Math.abs(dy)) {
+      dir = dx < 0 ? "left" : "right";
+    } else {
+      dir = dy < 0 ? "up" : "down";
+    }
   }
 
-  if(dir===expectedDir)correct();
-  else wrong(dir?'جهت اشتباه بود!':'حرکت کافی نبود!');
+  if (dir === expectedDir) {
+    correct();
+  } else {
+    wrong(dir ? "جهت اشتباه بود!" : "حرکت کافی نبود!");
+  }
 });
 
-$('arena').addEventListener('pointercancel',()=>{
-  pointerStart=null;
+$("arena").addEventListener("pointercancel",() => {
+  pointerStart = null;
 });
 
-function renderLeaderboard(){
-  const list=$('leaderList');
-  list.innerHTML='';
+// ONLINE LEADERBOARD
+async function renderLeaderboard() {
+  const list = $("leaderList");
 
-  if(!leaderboard.length){
-    list.innerHTML='<div class="hint" style="text-align:center">هنوز رکوردی ثبت نشده است.</div>';
-    return;
-  }
+  list.innerHTML =
+    '<div class="hint" style="text-align:center">در حال دریافت اطلاعات سرور...</div>';
 
-  leaderboard.slice(0,10).forEach((item,i)=>{
-    const row=document.createElement('div');
-    row.className='row';
-    row.style.cssText='padding:11px 12px;margin:7px 0;background:#151322;border:1px solid #2c2540;border-radius:12px';
-
-    const name=document.createElement('span');
-    name.textContent=(i+1)+'. '+(item.name||'کاربر تلگرام');
-
-    const points=document.createElement('b');
-    points.style.color='var(--cyan)';
-    points.textContent=fa(item.score);
-
-    row.append(name,points);
-    list.appendChild(row);
-  });
-}
-
-// ثبت یا به‌روزرسانی رکورد بازیکن
-function savePlayerRecord(){
-  if(score<=0)return;
-
-  const player=getTelegramUser();
-
-  // بدون شناسه تلگرام، رکورد جدید با هویت جعلی نساز
-  if(!player.id){
-    $('resultText').textContent='اطلاعات حساب تلگرام دریافت نشد؛ رکورد ذخیره نشد.';
-    return;
-  }
-
-  const existing=leaderboard.find(item=>String(item.id)===player.id);
-
-  if(existing){
-    existing.name=player.name;
-    existing.score=Math.max(Number(existing.score)||0,score);
-    existing.date=Date.now();
-  }else{
-    leaderboard.push({
-      id:player.id,
-      name:player.name,
-      score:score,
-      date:Date.now()
+  try {
+    const result = await serverRequest({
+      action:"leaderboard"
     });
+
+    if (!result.success) {
+      throw new Error("دریافت لیدربورد ناموفق بود");
+    }
+
+    list.innerHTML = "";
+
+    const players = result.leaderboard || [];
+
+    if (!players.length) {
+      list.innerHTML =
+        '<div class="hint" style="text-align:center">هنوز بازیکنی ثبت نشده است.</div>';
+      return;
+    }
+
+    players.forEach((item,i) => {
+      const row = document.createElement("div");
+
+      row.className = "row";
+
+      row.style.cssText =
+        "padding:11px 12px;margin:7px 0;background:#151322;border:1px solid #2c2540;border-radius:12px";
+
+      const name = document.createElement("span");
+
+      name.textContent =
+        (i+1)+". "+(item.player_name || "بازیکن");
+
+      const points = document.createElement("b");
+
+      points.style.color = "var(--cyan)";
+      points.textContent = fa(item.best_score);
+
+      row.append(name,points);
+      list.appendChild(row);
+    });
+
+  } catch (error) {
+    console.error("Leaderboard error:",error);
+
+    list.innerHTML = "";
+
+    const message = document.createElement("div");
+    message.className = "hint";
+    message.style.textAlign = "center";
+    message.textContent = error.message || "خطا در دریافت لیدربورد";
+
+    list.appendChild(message);
   }
-
-  leaderboard.sort((a,b)=>b.score-a.score);
-  leaderboard=leaderboard.slice(0,10);
-
-  localStorage.setItem('zero_leaderboard',JSON.stringify(leaderboard));
 }
 
-function end(message){
-  if(!active)return;
+// SAVE ONLINE RECORD
+async function savePlayerRecord() {
+  if (score <= 0) return false;
 
-  active=false;
+  if (!telegramUser.id) {
+    throw new Error("حساب تلگرام شناسایی نشد.");
+  }
+
+  const result = await serverRequest({
+    score:score
+  });
+
+  if (!result.success) {
+    throw new Error("ذخیره رکورد ناموفق بود.");
+  }
+
+  const savedScore = Number(result.player?.best_score);
+
+  if (Number.isFinite(savedScore)) {
+    best = Math.max(best,savedScore);
+  } else {
+    best = Math.max(best,score);
+  }
+
+  return true;
+}
+
+// END GAME
+async function end(message) {
+  if (!active) return;
+
+  active = false;
+
   clearTimeout(cueTimer);
   cancelAnimationFrame(raf);
 
-  if(score>best){
-    best=score;
-    localStorage.setItem('zero_best',best);
+  $("finalScore").textContent = fa(score);
+  $("resultBest").textContent = fa(best);
+
+  $("resultText").textContent = "در حال ثبت رکورد روی سرور...";
+
+  show("result");
+
+  if (score > 0) {
+    try {
+      await savePlayerRecord();
+
+      $("resultText").textContent =
+        message+" رکورد با موفقیت در سرور ثبت شد.";
+
+    } catch (error) {
+      console.error("Save error:",error);
+
+      $("resultText").textContent =
+        "خطا در ذخیره رکورد: "+error.message;
+    }
+  } else {
+    $("resultText").textContent = message;
   }
 
-  savePlayerRecord();
-
-  $('finalScore').textContent=fa(score);
-  $('resultBest').textContent=fa(best);
-  $('homeBest').textContent=fa(best);
-
-  if(score>0 && telegramUser.id){
-    $('resultText').textContent=message+' بهترین رکوردت ذخیره شد.';
-  }else if(!telegramUser.id){
-    $('resultText').textContent='حساب تلگرام شناسایی نشد؛ رکورد ذخیره نشد.';
-  }else{
-    $('resultText').textContent=message;
-  }
-
-  show('result');
+  $("resultBest").textContent = fa(best);
+  $("homeBest").textContent = fa(best);
 }
 
-$('start').onclick=start;
-$('again').onclick=start;
-$('homeBtn').onclick=()=>show('home');
+// BUTTONS
+$("start").onclick = start;
+$("again").onclick = start;
 
-$('leaderBtn').onclick=()=>{
-  renderLeaderboard();
-  show('leaderboard');
+$("homeBtn").onclick = () => show("home");
+
+$("leaderBtn").onclick = async () => {
+  show("leaderboard");
+  await renderLeaderboard();
 };
 
-$('leaderBack').onclick=()=>show('home');
+$("refreshLeader").onclick = renderLeaderboard;
 
-document.addEventListener('keydown',e=>{
-  if(!active)return;
+$("leaderBack").onclick = () => show("home");
 
-  if(current==='circle'&&[' ','Enter'].includes(e.key))correct();
-  else if(current==='left'&&e.key==='ArrowLeft')correct();
-  else if(current==='right'&&e.key==='ArrowRight')correct();
-  else if(current==='up'&&e.key==='ArrowUp')correct();
-  else if(current==='down'&&e.key==='ArrowDown')correct();
+// KEYBOARD
+document.addEventListener("keydown",e => {
+  if (!active) return;
+
+  if (current === "circle" && [" ","Enter"].includes(e.key)) {
+    correct();
+  } else if (current === "left" && e.key === "ArrowLeft") {
+    correct();
+  } else if (current === "right" && e.key === "ArrowRight") {
+    correct();
+  } else if (current === "up" && e.key === "ArrowUp") {
+    correct();
+  } else if (current === "down" && e.key === "ArrowDown") {
+    correct();
+  }
 });
+
 </script>
 </body>
 </html>
